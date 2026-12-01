@@ -40,8 +40,8 @@
         <None Include="..\..\README.md" Pack="true" PackagePath="\" />
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
-        <PackageReference Include="Soenneker.Json.OptionsCollection" Version="11.0.1325" />
-        <PackageReference Include="Soenneker.Utils.MemoryStream" Version="11.0.1633" />
+        <PackageReference Include="Soenneker.Json.OptionsCollection" Version="11.0.1326" />
+        <PackageReference Include="Soenneker.Utils.MemoryStream" Version="11.0.1634" />
         <PackageReference Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     </ItemGroup>
