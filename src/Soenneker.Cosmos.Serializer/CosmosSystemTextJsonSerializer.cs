@@ -7,6 +7,7 @@ using Soenneker.Utils.MemoryStream.Abstract;
 using System;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -36,9 +37,25 @@ public sealed class CosmosSystemTextJsonSerializer : CosmosLinqSerializer, ICosm
 
     private JsonTypeInfo<T> Contract<T>() => (JsonTypeInfo<T>)_options.GetTypeInfo(typeof(T));
 
+    private readonly ConditionalWeakTable<MemberInfo, string> _memberNames = new();
+
     public override string SerializeMemberName(MemberInfo memberInfo)
     {
         ArgumentNullException.ThrowIfNull(memberInfo);
+        // Custom naming policies may be stateful. Cache only the standard, immutable contracts.
+        if (_options.IsReadOnly && (_options.PropertyNamingPolicy is null || _options.PropertyNamingPolicy == JsonNamingPolicy.CamelCase))
+        {
+            if (_memberNames.TryGetValue(memberInfo, out string? name))
+                return name;
+
+            return _memberNames.GetValue(memberInfo, ResolveMemberName);
+        }
+
+        return ResolveMemberName(memberInfo);
+    }
+
+    private string ResolveMemberName(MemberInfo memberInfo)
+    {
         // Extension data is flattened into the containing JSON object by STJ and the Cosmos LINQ translator.
         if (memberInfo.GetCustomAttribute<JsonExtensionDataAttribute>(inherit: true) != null)
             return null!;
