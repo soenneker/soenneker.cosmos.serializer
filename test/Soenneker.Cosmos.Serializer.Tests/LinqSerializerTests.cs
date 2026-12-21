@@ -13,6 +13,22 @@ namespace Soenneker.Cosmos.Serializer.Tests;
 public sealed class LinqSerializerTests
 {
     [Test]
+    public async Task Shared_member_cache_distinguishes_naming_policies(CancellationToken cancellationToken)
+    {
+        await using var util = new MemoryStreamUtil();
+        var member = typeof(LinqSerializerDocument).GetProperty(nameof(LinqSerializerDocument.EntityType))!;
+        var camel = new MemberNameTestContext(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        var custom = new MemberNameTestContext(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower });
+
+        for (int i = 0; i < 2; i++)
+        {
+            new CosmosSystemTextJsonSerializer(util, camel).SerializeMemberName(member).Should().Be("entityType");
+            new CosmosSystemTextJsonSerializer(util, MemberNameTestContext.Default).SerializeMemberName(member).Should().Be("EntityType");
+            new CosmosSystemTextJsonSerializer(util, custom).SerializeMemberName(member).Should().Be("entity_type");
+        }
+    }
+
+    [Test]
     public async Task Member_names_follow_the_same_STJ_contract_as_document_storage(CancellationToken cancellationToken)
     {
         await using var util = new MemoryStreamUtil();

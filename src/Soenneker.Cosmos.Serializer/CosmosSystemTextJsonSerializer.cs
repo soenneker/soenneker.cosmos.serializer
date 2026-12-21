@@ -37,7 +37,8 @@ public sealed class CosmosSystemTextJsonSerializer : CosmosLinqSerializer, ICosm
 
     private JsonTypeInfo<T> Contract<T>() => (JsonTypeInfo<T>)_options.GetTypeInfo(typeof(T));
 
-    private readonly ConditionalWeakTable<MemberInfo, string> _memberNames = new();
+    private static readonly ConditionalWeakTable<MemberInfo, string> _unchangedNames = new();
+    private static readonly ConditionalWeakTable<MemberInfo, string> _camelCaseNames = new();
 
     public override string SerializeMemberName(MemberInfo memberInfo)
     {
@@ -45,10 +46,11 @@ public sealed class CosmosSystemTextJsonSerializer : CosmosLinqSerializer, ICosm
         // Custom naming policies may be stateful. Cache only the standard, immutable contracts.
         if (_options.IsReadOnly && (_options.PropertyNamingPolicy is null || _options.PropertyNamingPolicy == JsonNamingPolicy.CamelCase))
         {
-            if (_memberNames.TryGetValue(memberInfo, out string? name))
+            ConditionalWeakTable<MemberInfo, string> cache = _options.PropertyNamingPolicy is null ? _unchangedNames : _camelCaseNames;
+            if (cache.TryGetValue(memberInfo, out string? name))
                 return name;
 
-            return _memberNames.GetValue(memberInfo, ResolveMemberName);
+            return cache.GetOrAdd(memberInfo, static (member, serializer) => serializer.ResolveMemberName(member), this);
         }
 
         return ResolveMemberName(memberInfo);
